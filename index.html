@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Pedidos de Gás - Inteligente Pro</title>
+    
+    <link rel="icon" type="image/x-icon" href="https://github.com/otaviogabrielbh-cloud/projeto-gas/raw/refs/heads/main/LOGO.ico">
+
+    <style>
+        /* ESTILOS GLOBAIS E MOBILE FIRST */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            padding: 10px; 
+            background-color: #e9ecef; 
+            color: #333; 
+            margin: 0;
+        }
+        
+        .container { 
+            max-width: 1350px; 
+            margin: auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        }
+
+        .logo-container { text-align: center; margin-bottom: 15px; }
+        .logo-container img { 
+            max-width: 100%; 
+            height: auto; 
+            border-radius: 20px; 
+            max-height: 150px; 
+            object-fit: contain;
+        }
+
+        h2, h3 { text-align: center; color: #d32f2f; margin-top: 0; font-size: 1.4rem; }
+        
+        .contador-pedidos {
+            background: #d32f2f;
+            color: white;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 18px;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        /* GRID RESPONSIVO */
+        .grid-responsivo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-responsivo {
+                grid-template-columns: 1fr !important;
+            }
+            .grid-triplo {
+                grid-template-columns: 1fr !important;
+            }
+            .search-container {
+                grid-template-columns: 1fr !important;
+            }
+            .search-input {
+                grid-column: span 1 !important;
+            }
+            button {
+                padding: 15px !important; /* Facilita o toque no mobile */
+                font-size: 16px !important;
+            }
+        }
+
+        .grid-triplo {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.2fr;
+            gap: 15px;
+        }
+
+        label { display: block; margin-top: 15px; font-weight: bold; font-size: 14px; color: #555; }
+        
+        input, select, textarea { 
+            width: 100%; 
+            padding: 12px; 
+            margin-top: 5px; 
+            border: 1px solid #ccc; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-size: 16px; /* Evita zoom automático no iOS */
+        }
+        
+        textarea { height: 70px; resize: none; }
+        #duracaoGas { border: 2px solid #ff8c00; background-color: #fffcf5; }
+
+        .btn-group { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+        button { 
+            flex: 1; 
+            min-width: 120px; 
+            padding: 12px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 14px; 
+            font-weight: bold; 
+            transition: 0.3s; 
+        }
+        
+        .btn-gerar { background-color: #007bff; color: white; }
+        .btn-limpar { background-color: #6c757d; color: white; }
+        .btn-copiar { background-color: #28a745; color: white; display: none; width: 100%; margin-top: 10px; }
+        .btn-excel { background-color: #1d6f42; color: white; }
+        .btn-backup { background-color: #004085; color: white; }
+        .btn-importar { background-color: #6f42c1; color: white; }
+        .btn-faturamento { background-color: #6610f2; color: white; }
+        .btn-retencao { background-color: #ff8c00; color: white; flex: 1.5; }
+        
+        .search-container { margin: 15px 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; background: #f1f3f5; padding: 15px; border-radius: 8px; }
+        .search-input { border: 2px solid #007bff; border-radius: 25px; padding: 12px 20px; font-size: 15px; outline: none; width: 100%; box-sizing: border-box; grid-column: span 3; }
+        
+        #resultado, #msgCliente { margin-top: 10px; white-space: pre-wrap; background: #f8f9fa; padding: 15px; border: 1px dashed #adb5bd; border-radius: 6px; font-family: monospace; font-size: 13px; display: none; overflow-x: auto; }
+        .secao-titulo { font-weight: bold; margin-top: 20px; color: #d32f2f; display: none; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        
+        .success-msg { color: #28a745; font-size: 14px; text-align: center; display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: white; padding: 12px 25px; border-radius: 30px; box-shadow: 0 2px 15px rgba(0,0,0,0.2); z-index: 3000; font-weight: bold; }
+        
+        /* TABELA RESPONSIVA */
+        .historico-container { margin-top: 40px; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1000px; }
+        th, td { border: 1px solid #ddd; padding: 10px 8px; text-align: left; }
+        th { background-color: #f2f2f2; position: sticky; top: 0; }
+        
+        .status-vencendo { background-color: #fff3cd !important; font-weight: bold; color: #856404; }
+        .status-vencido { background-color: #f8d7da !important; font-weight: bold; color: #721c24; }
+
+        .col-acoes { white-space: nowrap; width: 140px; text-align: center; }
+        .col-acoes button { flex: none; min-width: 35px; height: 35px; padding: 5px; font-size: 14px; margin: 2px; }
+        .btn-excluir { background-color: #dc3545; color: white; }
+        .btn-re-copiar { background-color: #ffc107; color: #000; }
+        .btn-recompra { background-color: #17a2b8; color: white; }
+        .btn-editar { background-color: #28a745; color: white; }
+        
+        .flex-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;}
+
+        /* MODAL */
+        .modal { display: none; position: fixed; z-index: 2500; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); }
+        .modal-content { background-color: white; margin: 5% auto; padding: 20px; border-radius: 12px; width: 90%; max-width: 800px; max-height: 85vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .close { font-size: 32px; cursor: pointer; color: #666; padding: 5px; }
+        .grid-faturamento { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        @media (max-width: 600px) { .grid-faturamento { grid-template-columns: 1fr !important; } }
+        .card-faturamento { border: 1px solid #ddd; padding: 15px; border-radius: 8px; background: #f9f9f9; }
+        .card-faturamento h4 { margin-top: 0; color: #007bff; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .valor-total-destaque { font-size: 24px; color: #28a745; font-weight: bold; text-align: center; margin: 10px 0; }
+        .item-fat { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="topo">
+    <div class="logo-container">
+        <img src="https://github.com/otaviogabrielbh-cloud/projeto-gas/raw/refs/heads/main/logo.png" alt="Logo Canoas Gás" id="imgLogo">
+    </div>
+
+    <div class="grid-responsivo">
+        <div>
+            <label>👤 Nome do Cliente:</label>
+            <input type="text" id="nome" placeholder="Digite o nome..." list="listaClientes">
+            <datalist id="listaClientes"></datalist>
+        </div>
+        <div>
+            <label>📞 Telefone:</label>
+            <input type="text" id="telefone" placeholder="(00) 00000-0000" maxlength="15" list="listaTelefones">
+            <datalist id="listaTelefones"></datalist>
+        </div>
+    </div>
+
+    <div class="grid-responsivo">
+        <div>
+            <label>🚚 Endereço de Entrega:</label>
+            <textarea id="endereco" placeholder="Rua, número, bairro"></textarea>
+        </div>
+        <div>
+            <label>📝 Informações (Apenas Entregador):</label>
+            <textarea id="informacoes" placeholder="Troco, ponto de referência..."></textarea>
+        </div>
+    </div>
+
+    <div class="grid-triplo">
+        <div>
+            <label>🛵 Entregador:</label>
+            <select id="entregador">
+                <option value="OTAVIO">OTAVIO</option>
+                <option value="ISABELLA/GIL">ISABELLA/GIL</option>
+                <option value="JEAN">JEAN</option>
+                <option value="NEIDER">NEIDER</option>
+            </select>
+        </div>
+        <div>
+            <label>💳 Pagamento:</label>
+            <select id="pagamento">
+                <option value="DINHEIRO">DINHEIRO</option>
+                <option value="PIX">PIX</option>
+                <option value="DÉBITO">DÉBITO</option>
+                <option value="CRÉDITO">CRÉDITO</option>
+                <option value="A PRAZO">A PRAZO</option>
+                <option value="ON LINE">ON LINE</option>
+                <option value="PESQUISA">PESQUISA</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <div style="flex: 1;">
+                <label>💵 Valor (R$):</label>
+                <input type="text" id="valor" placeholder="0,00">
+            </div>
+            <div style="flex: 1;">
+                <label>⏳ Duração (Dias):</label>
+                <input type="number" id="duracaoGas" placeholder="Ex: 45">
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-responsivo">
+        <div>
+            <label>🛒 Canal de Venda:</label>
+            <select id="canalVenda">
+                <option value="DISK ENTREGA">DISK ENTREGA</option>
+                <option value="APP GAS">APP GAS</option>
+                <option value="PRECO DO GAS">PRECO DO GAS</option>
+                <option value="PORTARIA">PORTARIA</option>
+                <option value="GAS DO POVO PORTARIA">GAS DO POVO PORTARIA</option>
+                <option value="DISK GOOGLE - HENRIQUE">DISK GOOGLE - HENRIQUE</option>
+                <option value="TAXA DISK GAS POVO">TAXA DISK GAS POVO</option>
+                <option value="PESQUISA">PESQUISA</option>
+            </select>
+        </div>
+        <div>
+            <label>📦 Produto:</label>
+            <select id="produto">
+                <option value="Gás 13kg">Gás 13kg-SUPERGASBRAS</option>
+                <option value="Água Mineral-20 litros">Água Mineral-20 litros</option>
+                <option value="Botijão 45kg">Botijão 45kg-SUPERGASBRAS</option>
+                <option value="Botijão 13kg completo">Botijão 13kg completo</option>
+                <option value="Água Mineral completa">Água Mineral completa</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-gerar" id="btnGerar">Gerar e Salvar</button>
+        <button class="btn-limpar" id="btnLimpar">Limpar Campos</button>
+    </div>
+
+    <div id="tit-entrega" class="secao-titulo">📋 Ficha da Entrega (Entregador):</div>
+    <div id="resultado"></div>
+    <button id="btnCopiarEntrega" class="btn-copiar">Copiar Dados Entrega</button>
+
+    <div id="tit-cliente" class="secao-titulo">😊 Mensagem para Cliente:</div>
+    <div id="msgCliente"></div>
+    <button id="btnCopiarCliente" class="btn-copiar">Copiar Mensagem Cliente</button>
+    
+    <div id="msgCopiado" class="success-msg">Ação realizada com sucesso! ✅</div>
+</div>
+
+<div class="container historico-container">
+    <div class="header-historico">
+        <h3>📦 Histórico e Retenção <span id="totalPedidos" class="contador-pedidos">0</span></h3>
+    </div>
+    
+    <div class="search-container">
+        <input type="text" id="inputBusca" class="search-input" placeholder="🔍 Pesquisar por nome, telefone, canal ou endereço...">
+        <div>
+            <label style="margin-top:0">🗓️ De:</label>
+            <input type="date" id="dataInicio">
+        </div>
+        <div>
+            <label style="margin-top:0">🗓️ Até:</label>
+            <input type="date" id="dataFim">
+        </div>
+        <button class="btn-gerar" style="margin-top:24px" id="btnFiltrar">Filtrar</button>
+    </div>
+
+    <div class="flex-buttons">
+        <button class="btn-retencao" id="btnRetencao">🔍 Previsão de Recompra</button>
+        <button class="btn-faturamento" id="btnFaturamento">💰 Faturamento</button>
+        <button class="btn-excel" id="btnExcel">📊 Excel</button>
+        <button class="btn-backup" id="btnExportCloud">☁️ Salvar Nuvem</button>
+        <button class="btn-importar" id="btnImportCloud">☁️ Baixar Nuvem</button>
+    </div>
+    
+    <div class="table-wrap">
+        <table id="tabelaPedidos">
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Cliente</th>
+                    <th>Telefone</th>
+                    <th>Canal</th>
+                    <th>Produto</th>
+                    <th>🛵 Entregador</th> 
+                    <th>Endereço</th>
+                    <th>Valor</th>
+                    <th>Duração</th>
+                    <th>Status</th>
+                    <th class="no-excel">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabela"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="modalFaturamento" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>📊 Resumo de Faturamento</h3>
+            <span class="close" id="closeModal">&times;</span>
+        </div>
+        <p style="font-size: 12px; color: #666; text-align: center;">Baseado no filtro aplicado na tabela.</p>
+        
+        <div class="card-faturamento">
+            <h4>Total Geral Faturado</h4>
+            <div id="fatTotalGeral" class="valor-total-destaque">R$ 0,00</div>
+        </div>
+
+        <div class="grid-faturamento">
+            <div class="card-faturamento">
+                <h4>Por Forma de Pagamento</h4>
+                <div id="listaPagamentos"></div>
+            </div>
+            <div class="card-faturamento">
+                <h4>Por Entregador</h4>
+                <div id="listaEntregadores"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    // --- FIREBASE CONFIG (Mantida original) ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyB-4XspbY5GalueBG8JGUJ7BfdQvPh8d1c",
+        authDomain: "canoas-gas.firebaseapp.com",
+        databaseURL: "https://canoas-gas-default-rtdb.firebaseio.com",
+        projectId: "canoas-gas",
+        storageBucket: "canoas-gas.firebasestorage.app",
+        messagingSenderId: "657432003828",
+        appId: "1:657432003828:web:40c6eca9096896f955caa1",
+        measurementId: "G-3SMNWNELJ5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const remoteDb = getDatabase(app);
+
+    let db;
+    let pedidosFiltradosGlobal = [];
+    const request = indexedDB.open("CanoasGasDB", 1);
+
+    request.onupgradeneeded = (e) => {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains("pedidos")) {
+            db.createObjectStore("pedidos", { keyPath: "id", autoIncrement: true });
+        }
+    };
+
+    request.onsuccess = (e) => {
+        db = e.target.result;
+        inicializarDatas();
+        renderizarTabelaPorData();
+        atualizarDatalist();
+    };
+
+    // FUNÇÕES DE NUVEM
+    async function exportarParaNuvem() {
+        if (!confirm("Deseja salvar todo o histórico local na nuvem?")) return;
+        const tx = db.transaction(["pedidos"], "readonly");
+        const store = tx.objectStore("pedidos");
+        store.getAll().onsuccess = async (e) => {
+            const pedidos = e.target.result;
+            try {
+                await set(ref(remoteDb, 'backup_pedidos'), pedidos);
+                mostrarMensagemSucesso();
+                alert("Backup realizado! ✅");
+            } catch (error) {
+                alert("Erro ao salvar na nuvem.");
+            }
+        };
+    }
+
+    async function importarDaNuvem() {
+        if (!confirm("Deseja baixar os dados da nuvem?")) return;
+        try {
+            const snapshot = await get(ref(remoteDb, 'backup_pedidos'));
+            if (snapshot.exists()) {
+                const pedidosNuvem = snapshot.val();
+                const txRead = db.transaction(["pedidos"], "readonly");
+                const storeRead = txRead.objectStore("pedidos");
+                storeRead.getAll().onsuccess = (e) => {
+                    const pedidosLocais = e.target.result;
+                    const chavesLocais = new Set(pedidosLocais.map(p => `${p.data.trim()}-${p.cliente.trim()}-${p.endereco.trim()}`.toLowerCase()));
+                    const txWrite = db.transaction(["pedidos"], "readwrite");
+                    const storeWrite = txWrite.objectStore("pedidos");
+                    let novos = 0;
+                    pedidosNuvem.forEach(p => {
+                        if (!chavesLocais.has(`${p.data.trim()}-${p.cliente.trim()}-${p.endereco.trim()}`.toLowerCase())) {
+                            const pNovo = { ...p }; delete pNovo.id;
+                            storeWrite.add(pNovo); novos++;
+                        }
+                    });
+                    txWrite.oncomplete = () => { renderizarTabelaPorData(); atualizarDatalist(); alert(novos + " novos pedidos importados! 🔄"); };
+                };
+            }
+        } catch (error) { alert("Erro ao baixar dados."); }
+    }
+
+    // LÓGICA DO SISTEMA
+    function inicializarDatas() {
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById('dataInicio').value = hoje;
+        document.getElementById('dataFim').value = hoje;
+    }
+
+    function mascaraMoeda(campo) {
+        let valor = campo.value.replace(/\D/g, "");
+        valor = (valor / 100).toFixed(2) + "";
+        valor = valor.replace(".", ",");
+        valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+        campo.value = valor;
+    }
+
+    function mascaraTelefone(campo) {
+        let valor = campo.value.replace(/\D/g, "");
+        if (valor.length > 0) valor = "(" + valor;
+        if (valor.length > 3) valor = valor.slice(0, 3) + ") " + valor.slice(3);
+        if (valor.length > 10) valor = valor.slice(0, 10) + "-" + valor.slice(10, 15);
+        else if (valor.length > 9) valor = valor.slice(0, 9) + "-" + valor.slice(9);
+        campo.value = valor;
+        if (valor.length >= 14) buscarDadosPorTelefone(valor);
+    }
+
+    function buscarDadosPorTelefone(telDigitado) {
+        const tx = db.transaction(["pedidos"], "readonly");
+        const store = tx.objectStore("pedidos");
+        store.getAll().onsuccess = (e) => {
+            const ultimo = e.target.result.reverse().find(p => p.telefone === telDigitado);
+            if (ultimo) preencherCampos(ultimo);
+        };
+    }
+
+    function preencherCampos(p) {
+        document.getElementById('nome').value = p.cliente || "";
+        document.getElementById('telefone').value = p.telefone || "";
+        document.getElementById('endereco').value = p.endereco || "";
+        document.getElementById('produto').value = p.produto || "Gás 13kg";
+        document.getElementById('valor').value = p.valor || "";
+        document.getElementById('duracaoGas').value = p.duracaoGas || "";
+        document.getElementById('pagamento').value = p.pagamento || "DINHEIRO";
+        document.getElementById('canalVenda').value = p.canalVenda || "DISK ENTREGA";
+        document.getElementById('entregador').value = p.entregador || "OTAVIO";
+        document.getElementById('informacoes').value = p.informacoes || "";
+    }
+
+    function renderizarTabelaPorData() {
+        const corpoTabela = document.getElementById('corpoTabela');
+        const dInic = document.getElementById('dataInicio').value;
+        const dFim = document.getElementById('dataFim').value;
+        const busca = document.getElementById('inputBusca').value.toUpperCase();
+        const dataInicioFiltro = dInic ? new Date(dInic + 'T00:00:00') : new Date(0);
+        const dataFimFiltro = dFim ? new Date(dFim + 'T23:59:59') : new Date();
+        corpoTabela.innerHTML = '';
+        const tx = db.transaction(["pedidos"], "readonly");
+        tx.objectStore("pedidos").getAll().onsuccess = (e) => {
+            let pedidos = e.target.result;
+            const processarData = (str) => {
+                const [data, hora] = str.split(', ');
+                const [d, m, y] = data.split('/');
+                return new Date(`${y}-${m}-${d}T${hora}`);
+            };
+            pedidosFiltradosGlobal = pedidos.filter(p => {
+                const dataPedido = processarData(p.data);
+                const bateData = dataPedido >= dataInicioFiltro && dataPedido <= dataFimFiltro;
+                const texto = (p.cliente + p.telefone + p.endereco + (p.canalVenda || '') + (p.entregador || '')).toUpperCase();
+                return bateData && texto.includes(busca);
+            });
+            pedidosFiltradosGlobal.sort((a, b) => processarData(b.data) - processarData(a.data));
+            pedidosFiltradosGlobal.forEach(p => adicionarLinhaTabela(p));
+            document.getElementById('totalPedidos').innerText = pedidosFiltradosGlobal.length;
+        };
+    }
+
+    function adicionarLinhaTabela(p) {
+        const infoStatus = calcularStatusRetencao(p.data, p.duracaoGas);
+        const tr = document.createElement("tr");
+        tr.className = infoStatus.classe;
+        tr.innerHTML = `
+            <td>${p.data}</td>
+            <td>${p.cliente}</td>
+            <td>${p.telefone}</td>
+            <td>${p.canalVenda || '-'}</td>
+            <td>${p.produto}</td>
+            <td><strong>${p.entregador || '-'}</strong></td> 
+            <td title="${p.endereco}">${p.endereco.substring(0,25)}...</td>
+            <td>R$ ${p.valor}</td>
+            <td>${p.duracaoGas ? p.duracaoGas + ' d' : '-'}</td>
+            <td>${infoStatus.texto}</td>
+            <td class="no-excel col-acoes">
+                <button class="btn-recompra" data-id="${p.id}" title="Lembrete">🛢️</button>
+                <button class="btn-re-copiar" data-id="${p.id}" title="Copiar">💬</button>
+                <button class="btn-editar" data-id="${p.id}" title="Editar">✏️</button>
+                <button class="btn-excluir" data-id="${p.id}" title="Excluir">X</button>
+            </td>
+        `;
+        document.getElementById('corpoTabela').appendChild(tr);
+    }
+
+    function calcularStatusRetencao(dataCompraStr, duracao) {
+        if (!duracao || duracao <= 0) return { texto: "-", classe: "" };
+        const partes = dataCompraStr.split(/[\s,/: ]+/);
+        const dataCompra = new Date(partes[2], partes[1] - 1, partes[0]);
+        const hoje = new Date(); hoje.setHours(0,0,0,0);
+        const diasPassados = Math.ceil(Math.abs(hoje - dataCompra) / (1000 * 60 * 60 * 24));
+        const diasRestantes = duracao - diasPassados;
+        if (diasRestantes <= 0) return { texto: "⚠️", classe: "status-vencido" };
+        if (diasRestantes <= 3) return { texto: "⏳", classe: "status-vencendo" };
+        return { texto: "✅", classe: "" };
+    }
+
+    function converterValor(str) { return parseFloat(str.replace(/\./g, '').replace(',', '.')) || 0; }
+
+    function processarDadosFaturamento() {
+        let totalGeral = 0, pagamentos = {}, entregadores = {};
+        pedidosFiltradosGlobal.forEach(p => {
+            const v = converterValor(p.valor);
+            totalGeral += v;
+            pagamentos[p.pagamento] = (pagamentos[p.pagamento] || 0) + v;
+            if (!entregadores[p.entregador]) entregadores[p.entregador] = { total: 0, detalhes: {} };
+            entregadores[p.entregador].total += v;
+            entregadores[p.entregador].detalhes[p.pagamento] = (entregadores[p.entregador].detalhes[p.pagamento] || 0) + v;
+        });
+        document.getElementById('fatTotalGeral').innerText = totalGeral.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const divPag = document.getElementById('listaPagamentos');
+        divPag.innerHTML = Object.keys(pagamentos).sort().map(pg => `<div class="item-fat"><span>${pg}</span> <b>${pagamentos[pg].toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</b></div>`).join('');
+        const divEnt = document.getElementById('listaEntregadores');
+        divEnt.innerHTML = Object.keys(entregadores).sort().map(ent => `
+            <div class="item-fat" style="background:#eee; margin-top:10px; padding:5px; border-radius:4px;"><span>🛵 ${ent}</span> <b>${entregadores[ent].total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</b></div>
+            ${Object.keys(entregadores[ent].detalhes).map(det => `<div style="margin-left:15px; font-size:12px; color:#555;">• ${det}: ${entregadores[ent].detalhes[det].toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>`).join('')}
+        `).join('');
+    }
+
+    function gerarPedido() {
+        const nome = document.getElementById('nome').value.trim();
+        const endereco = document.getElementById('endereco').value.trim();
+        const valor = document.getElementById('valor').value.trim();
+        if (!nome || !endereco || !valor) return alert("Preencha Nome, Endereço e Valor.");
+        const telefone = document.getElementById('telefone').value || "Não informado";
+        const canalVenda = document.getElementById('canalVenda').value;
+        const produto = document.getElementById('produto').value;
+        const informacoes = document.getElementById('informacoes').value || "00";
+        const entregador = document.getElementById('entregador').value;
+        const pagamento = document.getElementById('pagamento').value;
+        const duracaoGas = document.getElementById('duracaoGas').value;
+        const linkWaze = "https://waze.com/ul?q=" + encodeURIComponent(endereco);
+        const textoEntregador = `ORDEM DE ENTREGA\n\n🛵 Entregador: ${entregador}\n-------------------------------\n👤 Cliente: ${nome}\n🛒 Canal: ${canalVenda}\n📞 Tel: ${telefone}\n🚚 Endereço: ${endereco}\n📦 Produto: ${produto}\n📝 Info: ${informacoes}\n💳 Pagamento: ${pagamento}\n💵 Valor: R$ ${valor}\n-------------------------------\n\n📍 Waze: ${linkWaze}`;
+        const textoCliente = `Olá, ${nome}! 👋\n\nSeu pedido de gás ou água, via ${canalVenda}, está a caminho!\n\n🛵 Entregador: ${entregador}\n-------------------------------\n\n👤 Cliente: ${nome}\n📞 Tel: ${telefone}\n🚚 Endereço: ${endereco}\n📦 Produto: ${produto}\n📝 Info: ${informacoes}\n💳 Pagamento: ${pagamento}\n💵 Valor: R$ ${valor}\n\nContato da revenda: 31-98255 7807 \n-------------------------------\n\nO tempo da entrega aproximado de 35 minutos.\n\nCanoas gás agradece!`;
+        const novoPedido = { data: new Date().toLocaleString('pt-BR'), cliente: nome, telefone, canalVenda, produto, endereco, pagamento, valor, entregador, informacoes, duracaoGas, msgGerada: textoCliente };
+        const tx = db.transaction(["pedidos"], "readwrite");
+        tx.objectStore("pedidos").add(novoPedido);
+        tx.oncomplete = () => {
+            document.getElementById('resultado').innerText = textoEntregador;
+            document.getElementById('msgCliente').innerText = textoCliente;
+            document.querySelectorAll('.secao-titulo, .btn-copiar, #resultado, #msgCliente').forEach(el => el.style.display = 'block');
+            renderizarTabelaPorData(); atualizarDatalist();
+        };
+    }
+
+    function atualizarDatalist() {
+        const tx = db.transaction(["pedidos"], "readonly");
+        tx.objectStore("pedidos").getAll().onsuccess = (e) => {
+            const pedidos = e.target.result;
+            document.getElementById('listaClientes').innerHTML = [...new Set(pedidos.map(p => p.cliente))].sort().map(n => `<option value="${n}">`).join('');
+            document.getElementById('listaTelefones').innerHTML = [...new Set(pedidos.map(p => p.telefone))].sort().map(t => `<option value="${t}">`).join('');
+        };
+    }
+
+    function mostrarMensagemSucesso() {
+        const msg = document.getElementById('msgCopiado');
+        msg.style.display = 'block';
+        setTimeout(() => { msg.style.display = 'none'; }, 2000);
+    }
+
+    // EVENT LISTENERS
+    document.getElementById('btnGerar').addEventListener('click', gerarPedido);
+    document.getElementById('btnFiltrar').addEventListener('click', renderizarTabelaPorData);
+    document.getElementById('btnExportCloud').addEventListener('click', exportarParaNuvem);
+    document.getElementById('btnImportCloud').addEventListener('click', importarDaNuvem);
+    document.getElementById('btnLimpar').addEventListener('click', () => {
+        ['nome', 'telefone', 'endereco', 'valor', 'informacoes', 'duracaoGas'].forEach(id => document.getElementById(id).value = '');
+        document.querySelectorAll('.secao-titulo, .btn-copiar, #resultado, #msgCliente').forEach(el => el.style.display = 'none');
+    });
+    document.getElementById('valor').addEventListener('input', (e) => mascaraMoeda(e.target));
+    document.getElementById('telefone').addEventListener('input', (e) => mascaraTelefone(e.target));
+    document.getElementById('inputBusca').addEventListener('keyup', renderizarTabelaPorData);
+    document.getElementById('btnCopiarEntrega').addEventListener('click', () => { navigator.clipboard.writeText(document.getElementById('resultado').innerText).then(mostrarMensagemSucesso); });
+    document.getElementById('btnCopiarCliente').addEventListener('click', () => { navigator.clipboard.writeText(document.getElementById('msgCliente').innerText).then(mostrarMensagemSucesso); });
+    document.getElementById('btnFaturamento').addEventListener('click', () => { processarDadosFaturamento(); document.getElementById('modalFaturamento').style.display = 'block'; });
+    document.getElementById('closeModal').addEventListener('click', () => { document.getElementById('modalFaturamento').style.display = 'none'; });
+    document.getElementById('btnExcel').addEventListener('click', () => {
+        const blob = new Blob(['\ufeff' + document.getElementById("tabelaPedidos").outerHTML], { type: 'application/vnd.ms-excel' });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "relatorio.xls"; a.click();
+    });
+    document.getElementById('btnRetencao').addEventListener('click', () => {
+        const tx = db.transaction(["pedidos"], "readonly");
+        tx.objectStore("pedidos").getAll().onsuccess = (e) => {
+            const ativos = e.target.result.filter(p => {
+                if (!p.duracaoGas || p.duracaoGas <= 0) return false;
+                const partes = p.data.split(/[\s,/: ]+/);
+                const dataCompra = new Date(partes[2], partes[1] - 1, partes[0]);
+                const diasPassados = Math.ceil(Math.abs(new Date() - dataCompra) / (1000 * 60 * 60 * 24));
+                return (p.duracaoGas - diasPassados) > 0;
+            });
+            let html = `<table border="1"><thead><tr><th>Cliente</th><th>Telefone</th><th>Endereço</th><th>Data</th></tr></thead><tbody>` + ativos.map(p => `<tr><td>${p.cliente}</td><td>${p.telefone}</td><td>${p.endereco}</td><td>${p.data}</td></tr>`).join('') + `</tbody></table>`;
+            const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel' });
+            const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "previsao.xls"; a.click();
+        };
+    });
+    document.getElementById('corpoTabela').addEventListener('click', (e) => {
+        const id = parseInt(e.target.dataset.id); if (!id) return;
+        if (e.target.classList.contains('btn-excluir')) {
+            if(confirm("Excluir pedido?")) { const tx = db.transaction(["pedidos"], "readwrite"); tx.objectStore("pedidos").delete(id); tx.oncomplete = renderizarTabelaPorData; }
+        } else if (e.target.classList.contains('btn-editar')) {
+            const tx = db.transaction(["pedidos"], "readonly"); tx.objectStore("pedidos").get(id).onsuccess = (e) => { preencherCampos(e.target.result); document.getElementById('topo').scrollIntoView({ behavior: 'smooth' }); };
+        } else if (e.target.classList.contains('btn-re-copiar')) {
+            const tx = db.transaction(["pedidos"], "readonly"); tx.objectStore("pedidos").get(id).onsuccess = (ev) => { navigator.clipboard.writeText(ev.target.result.msgGerada).then(mostrarMensagemSucesso); };
+        } else if (e.target.classList.contains('btn-recompra')) {
+            const tx = db.transaction(["pedidos"], "readonly"); tx.objectStore("pedidos").get(id).onsuccess = (ev) => { const p = ev.target.result; const msg = `Olá, ${p.cliente}! 😊\n\nPassando para lembrar que o seu gás pode estar acabando.\n\nPrecisa de uma entrega? 🔥`; navigator.clipboard.writeText(msg).then(mostrarMensagemSucesso); };
+        }
+    });
+
+</script>
+</body>
+</html>
